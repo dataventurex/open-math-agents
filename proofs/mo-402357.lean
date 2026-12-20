@@ -1,81 +1,26 @@
 import OMAStatements.S_mo_402357
+import Mathlib
 
-open OMA.S_mo_402357
-
-namespace OMA.P_mo_402357
-
-lemma key (m n : ℕ) (hpair : ∀ d e : ℕ, d * e = n → (d + e) % m = 0)
-    (hsq : ∀ d : ℕ, d * d ≠ n) :
-    ((∑ d ∈ n.divisors, d : ℕ) : ZMod m) = 0 := by
-  push_cast
-  refine Finset.sum_involution (fun d _ => n / d) ?_ ?_ ?_ ?_
-  · intro a ha
-    have hdvd : a ∣ n := Nat.dvd_of_mem_divisors ha
-    have hmul : a * (n / a) = n := Nat.mul_div_cancel' hdvd
-    have h1 := hpair a (n / a) hmul
-    have h2 : ((a + n / a : ℕ) : ZMod m) = 0 :=
-      (ZMod.natCast_eq_zero_iff _ _).mpr (Nat.dvd_of_mod_eq_zero h1)
-    push_cast at h2
-    exact h2
-  · intro a ha _ heq
-    have hdvd : a ∣ n := Nat.dvd_of_mem_divisors ha
-    have hmul : a * (n / a) = n := Nat.mul_div_cancel' hdvd
-    rw [heq] at hmul
-    exact hsq a hmul
-  · intro a ha
-    have hdvd : a ∣ n := Nat.dvd_of_mem_divisors ha
-    have hn : n ≠ 0 := (Nat.mem_divisors.mp ha).2
-    exact Nat.mem_divisors.mpr ⟨Nat.div_dvd_of_dvd hdvd, hn⟩
-  · intro a ha
-    have hdvd : a ∣ n := Nat.dvd_of_mem_divisors ha
-    have hn : n ≠ 0 := (Nat.mem_divisors.mp ha).2
-    exact Nat.div_div_self hdvd hn
-
-end OMA.P_mo_402357
+private lemma K {m n c : ℕ} (hp : n.Perfect) (hc : n ≡ c [MOD m])
+    (H : ∀ x y : ZMod m, x*y = c → x+y = 0 ∧ x ≠ y) (h2 : (2*c : ZMod m) ≠ 0) : False := by
+  have e := (ZMod.natCast_eq_natCast_iff n c m).2 hc
+  rw [← e] at H h2
+  have hk : ((∑ d ∈ n.divisors, d : ℕ) : ZMod m) = 0 := by
+    push_cast
+    refine Finset.sum_involution (fun d _ => n / d) (fun a ha => ?_) (fun a ha _ h => ?_)
+      (fun a ha => ?_) (fun a ha => ?_) <;> have hd := Nat.dvd_of_mem_divisors ha <;>
+      have hm := Nat.mul_div_cancel' hd
+    · exact (H a (n / a : ℕ) (by rw [← Nat.cast_mul, hm])).1
+    · exact (H a (n / a : ℕ) (by rw [← Nat.cast_mul, hm])).2 (by rw [h])
+    · exact Nat.mem_divisors.2 ⟨Nat.div_dvd_of_dvd hd, (Nat.mem_divisors.1 ha).2⟩
+    · exact Nat.div_div_self hd (Nat.mem_divisors.1 ha).2
+  rw [(Nat.perfect_iff_sum_divisors_eq_two_mul hp.2).1 hp] at hk
+  exact h2 (by exact_mod_cast hk)
 
 theorem OMA.solution : type_of% @OMA.S_mo_402357.main := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro p k hp hperf
-    have h := hperf.1
-    rw [Nat.sum_properDivisors_prime_nsmul hp] at h
-    have hlt : ∑ x ∈ Finset.range k, p ^ x < p ^ k :=
-      Nat.geomSum_lt hp.two_le (fun x hx => Finset.mem_range.mp hx)
-    omega
-  · intro n hperf hmod
-    have hn : 0 < n := hperf.2
-    have hs := (Nat.perfect_iff_sum_divisors_eq_two_mul hn).mp hperf
-    have hm : n % 4 = 3 := hmod
-    have hk := OMA.P_mo_402357.key 4 n ?_ ?_
-    · rw [hs] at hk
-      have h4 : (4 : ℕ) ∣ 2 * n := (ZMod.natCast_eq_zero_iff _ _).mp hk
-      omega
-    · intro d e hde
-      subst hde
-      have := Nat.mul_mod d e 4
-      have h1 : d % 4 < 4 := Nat.mod_lt _ (by norm_num)
-      have h2 : e % 4 < 4 := Nat.mod_lt _ (by norm_num)
-      interval_cases hd : d % 4 <;> interval_cases he : e % 4 <;> omega
-    · intro d hd
-      subst hd
-      have := Nat.mul_mod d d 4
-      have h1 : d % 4 < 4 := Nat.mod_lt _ (by norm_num)
-      interval_cases hd : d % 4 <;> omega
-  · intro n hperf hmod
-    have hn : 0 < n := hperf.2
-    have hs := (Nat.perfect_iff_sum_divisors_eq_two_mul hn).mp hperf
-    have hm : n % 3 = 2 := hmod
-    have hk := OMA.P_mo_402357.key 3 n ?_ ?_
-    · rw [hs] at hk
-      have h4 : (3 : ℕ) ∣ 2 * n := (ZMod.natCast_eq_zero_iff _ _).mp hk
-      omega
-    · intro d e hde
-      subst hde
-      have := Nat.mul_mod d e 3
-      have h1 : d % 3 < 3 := Nat.mod_lt _ (by norm_num)
-      have h2 : e % 3 < 3 := Nat.mod_lt _ (by norm_num)
-      interval_cases hd : d % 3 <;> interval_cases he : e % 3 <;> omega
-    · intro d hd
-      subst hd
-      have := Nat.mul_mod d d 3
-      have h1 : d % 3 < 3 := Nat.mod_lt _ (by norm_num)
-      interval_cases hd : d % 3 <;> omega
+  refine ⟨fun p k hp hperf => ?_, fun n hp h => K hp h (by decide) (by decide),
+    fun n hp h => K hp h (by decide) (by decide)⟩
+  have h := hperf.1
+  rw [Nat.sum_properDivisors_prime_nsmul hp] at h
+  have := Nat.geomSum_lt hp.two_le (fun x hx => Finset.mem_range.mp hx : ∀ x ∈ Finset.range k, x < k)
+  omega

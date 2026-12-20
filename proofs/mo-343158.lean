@@ -3,42 +3,14 @@ import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_343158.main := by
   rintro ⟨f, hf⟩
-  have hsq : ∀ g : QuaternionGroup 2, g ^ 2 ∈ Subgroup.center (QuaternionGroup 2) := by
-    intro g
-    rw [Subgroup.mem_center_iff]
-    revert g
-    decide
-  have hinv : ∀ q : QuaternionGroup 2 ⧸ Subgroup.center (QuaternionGroup 2), q ^ 2 = 1 := by
-    intro q
-    induction q using QuotientGroup.induction_on with
-    | H g =>
-      rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff]
-      exact hsq g
-  have hQ : ∀ x : QuaternionGroup 2, x ^ 2 = 1 → x ≠ 1 → x = QuaternionGroup.a 2 := by decide
-  have hnc : ∀ g : QuaternionGroup 2, g ∈ ({QuaternionGroup.a 1, QuaternionGroup.xa 0,
-      (QuaternionGroup.a 1)⁻¹ * QuaternionGroup.xa 0} : Finset _) →
-      g ∉ Subgroup.center (QuaternionGroup 2) := by
-    intro g hg
-    rw [Subgroup.mem_center_iff]
-    revert g
-    decide
-  have h1 : f (QuotientGroup.mk (QuaternionGroup.a 1)) = QuaternionGroup.a 2 := by
-    apply hQ
-    · rw [← map_pow, hinv, map_one]
-    · intro h
-      rw [← map_one f] at h
-      have := hf h
-      rw [QuotientGroup.eq_one_iff] at this
-      exact hnc _ (by simp) this
-  have h2 : f (QuotientGroup.mk (QuaternionGroup.xa 0)) = QuaternionGroup.a 2 := by
-    apply hQ
-    · rw [← map_pow, hinv, map_one]
-    · intro h
-      rw [← map_one f] at h
-      have := hf h
-      rw [QuotientGroup.eq_one_iff] at this
-      exact hnc _ (by simp) this
-  have := hf (h1.trans h2.symm)
+  have hQ : ∀ x : QuaternionGroup 2, x ^ 2 = 1 → x ≠ 1 → x = .a 2 := by decide
+  have hsq : ∀ g h : QuaternionGroup 2, h * g^2 = g^2 * h := by decide
+  have nc : ∀ g : QuaternionGroup 2, (∃ h, h * g ≠ g * h) → g ∉ Subgroup.center _ :=
+    fun g ⟨x, hx⟩ h => hx (Subgroup.mem_center_iff.1 h x)
+  have key (g : QuaternionGroup 2) (hg : g ∉ Subgroup.center _) : f (QuotientGroup.mk g) = .a 2 :=
+    hQ _ (by rw [← map_pow, ← QuotientGroup.mk_pow,
+      (QuotientGroup.eq_one_iff _).2 (Subgroup.mem_center_iff.2 (hsq g)), map_one])
+      fun h => hg ((QuotientGroup.eq_one_iff g).1 (hf (h.trans (map_one f).symm)))
+  have := hf ((key (.a 1) (nc _ (by decide))).trans (key (.xa 0) (nc _ (by decide))).symm)
   rw [QuotientGroup.eq] at this
-  exact hnc _ (by simp) this
-
+  exact nc _ (by decide) this

@@ -1,103 +1,43 @@
 import OMAStatements.S_oeis_a134003
 import Mathlib
 
-set_option maxHeartbeats 1000000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a134003.main := by
-  intro n hn hp
-  rintro ⟨a, b, ha, hb, h⟩
-  have key : ∀ (N u d : ℤ), 0 < N → 0 < u → u ^ 2 + d ^ 2 = N ^ 2 + (N + 5) ^ 2 →
-      (N ^ 2 + (N + 5) ^ 2) ∣ u * (N + 5) + d * N →
-      (u = N + 5 ∧ d ^ 2 = N ^ 2) ∨ (u = N ∧ d = -(N + 5)) := by
-    intro N u d hN hu hud ⟨k, hk⟩
-    have hPpos : 0 < N ^ 2 + (N + 5) ^ 2 := by positivity
-    have hid : (u * (N + 5) + d * N) ^ 2 + (u * N - d * (N + 5)) ^ 2 =
+  rintro n hn hp ⟨a, b, ha, hb, h⟩
+  have hP := Nat.prime_iff_prime_int.1 hp
+  push_cast at hP
+  zify at h hn ha hb
+  generalize (n : ℤ) = N at *
+  generalize (a : ℤ) = A at *
+  generalize (b : ℤ) = B at *
+  have hQ : 0 < N ^ 2 + (N + 5) ^ 2 := by positivity
+  have key (e : ℤ) (he : e ^ 2 = (A - B) ^ 2)
+      (hd : N ^ 2 + (N + 5) ^ 2 ∣ (A + B + 5) * (N + 5) + e * N) : False := by
+    obtain ⟨k, hk⟩ := hd
+    have hb' := abs_lt.1 (abs_lt_of_sq_lt_sq (show e ^ 2 < (A + B + 5) ^ 2 by
+      nlinarith [mul_pos ha hb]) (by linarith))
+    have hX : 0 < (A + B + 5) * (N + 5) + e * N := by
+      nlinarith [mul_pos (by linarith : 0 < e + (A + B + 5)) hn]
+    have t : (A + B + 5) ^ 2 + e ^ 2 = N ^ 2 + (N + 5) ^ 2 := by
+      rw [he]; linear_combination (-2) * h
+    have i : ((A + B + 5) * (N + 5) + e * N) ^ 2 + ((A + B + 5) * N - e * (N + 5)) ^ 2 =
         (N ^ 2 + (N + 5) ^ 2) ^ 2 := by
-      have : (u * (N + 5) + d * N) ^ 2 + (u * N - d * (N + 5)) ^ 2 =
-          (u ^ 2 + d ^ 2) * (N ^ 2 + (N + 5) ^ 2) := by ring
-      rw [this, hud]; ring
-    rw [hk] at hid
-    have hk2 : k ^ 2 ≤ 1 := by
-      by_contra hc
-      have h2 : 2 ≤ k ^ 2 := by omega
-      nlinarith [sq_nonneg (u * N - d * (N + 5)), mul_pos hPpos hPpos]
-    have hk1 : k ≤ 1 := by nlinarith
-    have hk0 : -1 ≤ k := by nlinarith
-    have hcases : k = 0 ∨ k ^ 2 = 1 := by
-      interval_cases k <;> simp
-    rcases hcases with rfl | hk1'
-    · right
-      have h0 : u * (N + 5) + d * N = 0 := by rw [hk]; ring
-      have hu2 : (u ^ 2 - N ^ 2) * (N ^ 2 + (N + 5) ^ 2) = 0 := by
-        have : (u ^ 2 - N ^ 2) * (N ^ 2 + (N + 5) ^ 2) =
-            u ^ 2 * (N + 5) ^ 2 - d ^ 2 * N ^ 2 + (u ^ 2 + d ^ 2 - (N ^ 2 + (N + 5) ^ 2)) * N ^ 2 := by ring
-        rw [this, hud]
-        have : u * (N + 5) = -(d * N) := by linarith
-        have h3 : u ^ 2 * (N + 5) ^ 2 = d ^ 2 * N ^ 2 := by
-          calc u ^ 2 * (N + 5) ^ 2 = (u * (N + 5)) ^ 2 := by ring
-            _ = (-(d * N)) ^ 2 := by rw [this]
-            _ = d ^ 2 * N ^ 2 := by ring
-        rw [h3]; ring
-      have hu3 : u ^ 2 - N ^ 2 = 0 := by
-        rcases mul_eq_zero.mp hu2 with h4 | h4
-        · exact h4
-        · omega
-      have huN : u = N := by nlinarith
-      subst huN
-      refine ⟨rfl, ?_⟩
-      have : u * (u + 5 + d) = 0 := by linarith
-      rcases mul_eq_zero.mp this with h4 | h4
-      · omega
-      · linarith
-    · left
-      have hz : (u * N - d * (N + 5)) ^ 2 = 0 := by
-        have : ((N ^ 2 + (N + 5) ^ 2) * k) ^ 2 = (N ^ 2 + (N + 5) ^ 2) ^ 2 * k ^ 2 := by ring
-        rw [this, hk1'] at hid
-        linarith
-      have hz' : u * N = d * (N + 5) := by
-        have := pow_eq_zero_iff (two_ne_zero) |>.mp hz
-        linarith
-      have hd2 : (d ^ 2 - N ^ 2) * (N ^ 2 + (N + 5) ^ 2) = 0 := by
-        have : (d ^ 2 - N ^ 2) * (N ^ 2 + (N + 5) ^ 2) =
-            d ^ 2 * (N + 5) ^ 2 - u ^ 2 * N ^ 2 + (u ^ 2 + d ^ 2 - (N ^ 2 + (N + 5) ^ 2)) * N ^ 2 := by ring
-        rw [this, hud]
-        have h3 : u ^ 2 * N ^ 2 = d ^ 2 * (N + 5) ^ 2 := by
-          calc u ^ 2 * N ^ 2 = (u * N) ^ 2 := by ring
-            _ = (d * (N + 5)) ^ 2 := by rw [hz']
-            _ = d ^ 2 * (N + 5) ^ 2 := by ring
-        rw [h3]; ring
-      have hd3 : d ^ 2 = N ^ 2 := by
-        rcases mul_eq_zero.mp hd2 with h4 | h4
-        · linarith
-        · omega
-      refine ⟨?_, hd3⟩
-      have : u ^ 2 = (N + 5) ^ 2 := by linarith
+      linear_combination (N ^ 2 + (N + 5) ^ 2) * t
+    rw [hk] at hX i
+    obtain rfl : k = 1 := by
+      have := (mul_pos_iff_of_pos_left hQ).1 hX
+      have := le_of_mul_le_mul_left (by nlinarith [sq_nonneg ((A + B + 5) * N - e * (N + 5))] :
+        (N ^ 2 + (N + 5) ^ 2) ^ 2 * k ^ 2 ≤ (N ^ 2 + (N + 5) ^ 2) ^ 2 * 1) (by positivity)
       nlinarith
-  have h' : (n : ℤ) * (n + 5) = a * (a + 5) + b * (b + 5) := by exact_mod_cast h
-  have hP : Prime ((n : ℤ) ^ 2 + ((n : ℤ) + 5) ^ 2) := by
-    have := Nat.prime_iff_prime_int.mp hp
-    push_cast at this
-    exact this
-  have hn' : (0 : ℤ) < n := by exact_mod_cast hn
-  have ha' : (0 : ℤ) < a := by exact_mod_cast ha
-  have hb' : (0 : ℤ) < b := by exact_mod_cast hb
-  have hud : ((a : ℤ) + b + 5) ^ 2 + ((a : ℤ) - b) ^ 2 = (n : ℤ) ^ 2 + ((n : ℤ) + 5) ^ 2 := by
-    linear_combination (-2 : ℤ) * h'
-  have hdvd : ((n : ℤ) ^ 2 + ((n : ℤ) + 5) ^ 2) ∣
-      (((a : ℤ) + b + 5) * (n + 5) + (a - b) * n) * (((a : ℤ) + b + 5) * (n + 5) + (-(a - b)) * n) := by
-    refine ⟨((a : ℤ) + b + 5) ^ 2 - n ^ 2, ?_⟩
-    linear_combination (-(n : ℤ) ^ 2) * hud
-  rcases hP.dvd_or_dvd hdvd with h1 | h1
-  · rcases key n (a + b + 5) (a - b) hn' (by positivity) hud h1 with ⟨e1, e2⟩ | ⟨e1, e2⟩
-    · have hn2 : (n : ℤ) = a + b := by linarith
-      rw [hn2] at e2
-      have h4 : (4 : ℤ) * (a * b) = 0 := by linear_combination (-1 : ℤ) * e2
-      have := mul_pos ha' hb'
-      omega
-    · linarith
-  · rcases key n (a + b + 5) (-(a - b)) hn' (by positivity) (by rw [neg_sq]; exact hud) h1 with ⟨e1, e2⟩ | ⟨e1, e2⟩
-    · have hn2 : (n : ℤ) = a + b := by linarith
-      rw [hn2] at e2
-      have h4 : (4 : ℤ) * (a * b) = 0 := by linear_combination (-1 : ℤ) * e2
-      have := mul_pos ha' hb'
-      omega
-    · linarith
+    rw [mul_one] at hk i
+    have hY := pow_eq_zero_iff two_ne_zero |>.1 (by linarith :
+      ((A + B + 5) * N - e * (N + 5)) ^ 2 = 0)
+    have hu : A + B + 5 = N + 5 :=
+      mul_left_cancel₀ hQ.ne' (by linear_combination (N + 5) * hk + N * hY)
+    obtain rfl : e = N := mul_left_cancel₀ hQ.ne' (by linear_combination N * hk - (N + 5) * hY)
+    obtain rfl : e = A + B := by linarith
+    nlinarith [mul_pos ha hb]
+  rcases hP.dvd_or_dvd (⟨(A + B + 5) ^ 2 - N ^ 2, by linear_combination (2 * N ^ 2) * h⟩ :
+    N ^ 2 + (N + 5) ^ 2 ∣ ((A + B + 5) * (N + 5) + (A - B) * N) *
+      ((A + B + 5) * (N + 5) + (-(A - B)) * N)) with h1 | h1
+  · exact key _ rfl h1
+  · exact key _ (by ring) h1
